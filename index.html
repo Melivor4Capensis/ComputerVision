@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0a08">
+    <meta name="description" content="Detect objects in your webcam or images privately in your browser.">
+    <title>Noir</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Vision home">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span>noir<span class="brand-dot"> / object study</span></span>
+        </a>
+        <span class="privacy-chip"><span class="status-dot"></span> Detection runs in your browser</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-title">
+          <h1 id="page-title">The room, <span>decoded.</span></h1>
+        </div>
+        <p class="intro-copy">A private object study. Detection stays on-device; point a camera or inspect a still frame.</p>
+      </section>
+
+      <section class="workspace" aria-label="Object detection workspace">
+        <div class="viewer-card">
+          <div class="viewer-heading">
+            <div>
+              <h2>Observation window</h2>
+              <p id="model-status" class="model-status" role="status" aria-live="polite">
+                <span class="status-dot loading-dot"></span> Loading detection model…
+              </p>
+            </div>
+            <span id="source-badge" class="source-badge">NO SOURCE</span>
+          </div>
+
+          <div id="media-stage" class="media-stage" aria-label="Detection preview">
+            <video id="camera" autoplay muted playsinline aria-label="Webcam preview" hidden></video>
+            <img id="uploaded-image" alt="Selected image for object detection" hidden>
+            <canvas id="overlay" aria-hidden="true" hidden></canvas>
+            <div id="empty-state" class="empty-state">
+              <div class="camera-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <rect x="5" y="13" width="27" height="23" rx="4" stroke="currentColor" stroke-width="2"></rect>
+                  <path d="m32 21 11-6v19l-11-6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+                  <circle cx="18.5" cy="24.5" r="5" stroke="currentColor" stroke-width="2"></circle>
+                </svg>
+              </div>
+              <h3>Your view, made smarter</h3>
+              <p>Enable your camera or upload an image to get started.</p>
+            </div>
+            <div id="detection-count" class="detection-count" hidden></div>
+          </div>
+
+          <div class="viewer-controls">
+            <button id="camera-button" class="button button-primary" type="button" disabled>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="2.5" y="5" width="11" height="10" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
+                <path d="m13.5 8 4-2v8l-4-2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+              </svg>
+              <span>Enable camera</span>
+            </button>
+            <button id="stop-camera-button" class="button button-secondary" type="button" hidden>Stop camera</button>
+            <label class="button button-secondary upload-button" for="image-input">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 12.5v3A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              Upload image
+            </label>
+            <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          </div>
+          <p class="camera-consent">Your camera is only accessed after you choose <strong>Enable camera</strong>. Video is processed locally and is not uploaded.</p>
+        </div>
+
+        <aside class="settings-card" aria-labelledby="settings-title">
+          <div class="panel-heading">
+            <span class="panel-icon" aria-hidden="true">✳</span>
+            <div>
+              <h2 id="settings-title">Controls</h2>
+              <p>Tune the instrument</p>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label-row">
+              <label for="confidence-input">Confidence threshold</label>
+              <output id="confidence-value" for="confidence-input">50%</output>
+            </div>
+            <input id="confidence-input" class="range-input" type="range" min="10" max="90" value="50">
+            <div class="range-labels"><span>More detections</span><span>Higher certainty</span></div>
+          </div>
+
+          <div class="setting-divider"></div>
+          <div class="setting-group sound-group">
+            <div>
+              <h3>Sound alert</h3>
+              <p>Play a tone when an object appears.</p>
+            </div>
+            <label class="toggle">
+              <input id="sound-toggle" type="checkbox" aria-label="Enable sound alerts">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div id="sound-options" class="sound-options" hidden>
+            <label for="sound-category">Alert for</label>
+            <select id="sound-category">
+              <option value="any">Any detected object</option>
+              <option value="person">Person</option>
+              <option value="dog">Dog</option>
+              <option value="cat">Cat</option>
+              <option value="bottle">Bottle</option>
+              <option value="cell phone">Cell phone</option>
+              <option value="cup">Cup</option>
+            </select>
+          </div>
+
+          <div class="setting-divider"></div>
+          <div class="setting-group ai-group">
+            <div class="ai-heading">
+              <span class="ai-sparkle" aria-hidden="true">✦</span>
+              <div>
+                <h3>AI scene description</h3>
+                <p>Get a short description of the current image.</p>
+              </div>
+            </div>
+            <label class="consent-label">
+              <input id="ai-consent" type="checkbox">
+              <span>I agree to send this image to OpenRouter for analysis. It may be processed by their AI provider.</span>
+            </label>
+            <button id="describe-button" class="button button-ai" type="button" disabled>Describe scene with AI</button>
+            <p id="ai-status" class="ai-status" role="status" aria-live="polite">AI descriptions are optional. No image is sent unless you request one.</p>
+            <div id="description-result" class="description-result" aria-live="polite" hidden></div>
+          </div>
+          <section class="detections-card" aria-labelledby="detections-title">
+            <div class="detections-heading">
+              <div>
+                <h2 id="detections-title">In frame</h2>
+                <p id="detections-subtitle">Objects will appear here as they’re identified.</p>
+              </div>
+              <span id="object-total" class="object-total">0</span>
+            </div>
+            <div id="detection-list" class="detection-list">
+              <p class="list-empty">Nothing detected yet</p>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <footer>
+        <span>Powered by TensorFlow.js and COCO-SSD</span>
+        <span>Images stay on your device unless you opt in to AI description.</span>
+      </footer>
+    </main>
+  </body>
+</html>

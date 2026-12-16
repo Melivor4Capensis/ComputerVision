@@ -1,0 +1,16 @@
+{
+  "name": "vision-object-detection",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based object detection with optional server-side OpenRouter scene descriptions.",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
